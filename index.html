@@ -172,21 +172,7 @@ h1 .hl{background:var(--rouge);color:var(--blanc);padding:0 10px 3px;box-decorat
 .fchip b{font-weight:800;opacity:.55;font-variant-numeric:tabular-nums;}
 .flabel{font-weight:700;font-size:9.5px;letter-spacing:0.15em;text-transform:uppercase;color:var(--rouge);margin-right:4px;}
 
-/* ---------- Avertissement de mode local ---------- */
-.banniere{
-  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
-  margin:22px 0 0;padding:13px 15px;
-  background:var(--jaune);color:var(--noir);
-  border-left:6px solid var(--noir);
-}
-.bantexte{flex:1 1 300px;font-size:12.5px;font-weight:500;line-height:1.5;}
-.bantexte b{font-weight:800;letter-spacing:0.02em;}
-.banniere .btn{
-  background:var(--noir);border-color:var(--noir);color:var(--blanc);
-}
-.banniere .btn:hover{background:var(--noir);color:var(--blanc);opacity:.85;}
-
-/* ---------- Activité de l'équipe ---------- */
+/* ---------- Journal des modifications ---------- */
 .pastille{
   display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 4px;
   background:var(--rouge);color:var(--blanc);font-weight:800;font-size:9.5px;
@@ -518,15 +504,6 @@ footer.foot{margin-top:16px;padding-top:18px;}
   <div class="dash" id="dash"></div>
 </header>
 
-<div class="banniere noprint" id="banniere" hidden>
-  <div class="bantexte">
-    <b>Mode local, rien n'est partagé.</b>
-    La base commune ne répond pas. Vos modifications restent sur ce poste et l'équipe ne les verra pas.
-  </div>
-  <button class="btn" id="banretry">Réessayer</button>
-  <button class="btn" id="bandiag">Diagnostic</button>
-</div>
-
 <div class="toolbar noprint">
   <label class="search">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
@@ -550,7 +527,7 @@ footer.foot{margin-top:16px;padding-top:18px;}
   <button class="btn" id="imp">Restaurer</button>
   <button class="btn" id="csv">CSV</button>
   <button class="btn" id="prt">PDF</button>
-  <button class="btn" id="activite" title="Voir qui a changé quoi">Activité<span class="pastille" id="pastille" hidden>0</span></button>
+  <button class="btn" id="activite" title="Journal des modifications">Journal<span class="pastille" id="pastille" hidden>0</span></button>
   <button class="btn" id="theme" title="Fond noir ou fond blanc">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></svg>
   </button>
@@ -559,7 +536,7 @@ footer.foot{margin-top:16px;padding-top:18px;}
 
 <aside class="journal noprint" id="journal" hidden>
   <div class="jtete">
-    <span class="jtitre">Activité de l'équipe</span>
+    <span class="jtitre">Journal des modifications</span>
     <button class="lien" id="jvu">Tout marquer comme vu</button>
     <button class="icobtn" id="jclose" title="Fermer">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -583,7 +560,7 @@ footer.foot{margin-top:16px;padding-top:18px;}
     <span><kbd>Glisser</kbd> une image dans la zone visuel</span>
     <span><kbd>Ctrl V</kbd> pour coller une image dans la zone survolée</span>
     <span><kbd>Clic</kbd> sur COMARK ou EXCO fait le tour: à venir, approuvé, retour demandé</span>
-    <span><kbd>Sauvegarde</kbd> pour un fichier de secours à conserver</span>
+    <span><kbd>Sauvegarde</kbd> puis <kbd>Restaurer</kbd> pour échanger le calendrier</span>
     <button class="lien" id="chguser">Changer d'utilisateur</button>
   </div>
   <div class="copy">© Beluga Construction inc. · 2026</div>
@@ -707,125 +684,14 @@ function seed(){
 }
 
 /* ---------------------------------------------------------------
-   3. SYNCHRONISATION PARTAGÉE (fonction Netlify + Netlify Blobs)
+   3. ENREGISTREMENT ET JOURNAL DES MODIFICATIONS
       Chaque ligne porte son heure de modification et son auteur.
-      La fusion se fait ligne par ligne: la version la plus récente gagne.
+      Le tout est conservé dans le navigateur du poste.
 --------------------------------------------------------------- */
-/* =========================================================
-   BRANCHEMENT DE LA BASE PARTAGÉE
-   Remplacez les deux valeurs ci-dessous par celles de votre
-   projet Supabase, une seule fois, puis republiez le fichier.
-   Elles se trouvent dans Project Settings, API.
-   ========================================================= */
-var SB_URL = 'https://zkrkmtktrombpzrejwpd.supabase.co';
-var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InprcmttdGt0cm9tYnB6cmVqd3BkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc2NjY2MDgsImV4cCI6MjEwMzI0MjYwOH0.2MP2LOSFB4J4MQ4u8F9iN5H7Otp80aF-XxhNieLe0LU';
-/* ======================================================= */
-
-var diag = 'aucun essai';
-
 var LOCAL = 'beluga:cal:local:v3';
 var IDENT = 'beluga:cal:ident:v3';
 var moi = '';                 /* prénom de l'utilisateur */
-var versionVue = 0;           /* dernière version intégrée */
-var aPousser = {};            /* ids modifiés et pas encore envoyés */
-var enLigne = null;           /* null inconnu, true en ligne, false local */
-var presence = {};            /* qui a été actif et quand */
-var dernierePresence = 0;
-var sondeTimer = null;
-
-function configOk(){
-  return SB_URL.indexOf('supabase.co') !== -1 && SB_KEY.length > 40;
-}
-function entetes(extra){
-  var h = {
-    'apikey': SB_KEY,
-    'Authorization': 'Bearer ' + SB_KEY,
-    'Content-Type': 'application/json'
-  };
-  if (extra) for (var k in extra) h[k] = extra[k];
-  return h;
-}
-async function sbFetch(chemin, options){
-  if (!configOk()){ diag = 'SB_URL et SB_KEY ne sont pas renseignés dans le fichier'; throw new Error('config'); }
-  var rep;
-  try{
-    rep = await fetch(SB_URL + '/rest/v1' + chemin, options);
-  }catch(e){
-    diag = 'aucune réponse réseau vers ' + SB_URL;
-    throw new Error('reseau');
-  }
-  if (rep.status === 401 || rep.status === 403){
-    diag = rep.status + ' accès refusé, vérifiez la clé anon et la politique RLS de la table';
-    throw new Error('acces');
-  }
-  if (!rep.ok){
-    var txt = '';
-    try{ txt = (await rep.text()).slice(0,200); }catch(e2){}
-    diag = rep.status + ' ' + txt;
-    throw new Error('http ' + rep.status);
-  }
-  diag = 'connexion valide';
-  if (rep.status === 204) return null;
-  try{ return await rep.json(); }
-  catch(e3){ return null; }
-}
-
-/* --- index: qui a modifié quoi et quand, en une requête légère --- */
-async function srvIndex(){
-  var lignes = await sbFetch('/calendrier?select=id,maj,par,supprime,date_pub', { headers: entetes() }) || [];
-  var pres = await sbFetch('/presence?select=nom,vu', { headers: entetes() }) || [];
-  var idx = { ids:{}, suppr:{}, presence:{}, version:0 };
-  lignes.forEach(function(l){
-    if (l.supprime){
-      idx.suppr[l.id] = { t:Number(l.maj)||0, par:l.par||'', d:l.date_pub||'' };
-    } else {
-      idx.ids[l.id] = Number(l.maj)||0;
-    }
-    if (Number(l.maj) > idx.version) idx.version = Number(l.maj);
-  });
-  pres.forEach(function(x){ idx.presence[x.nom] = Number(x.vu)||0; });
-  return idx;
-}
-
-/* --- lecture des lignes demandées --- */
-async function srvLignes(ids){
-  if (!ids.length) return { rows:[] };
-  var liste = ids.map(function(i){ return '"' + i.replace(/"/g,'') + '"'; }).join(',');
-  var res = await sbFetch('/calendrier?select=donnees&id=in.(' + liste + ')', { headers: entetes() }) || [];
-  return { rows: res.map(function(x){ return x.donnees; }).filter(Boolean) };
-}
-
-/* --- écriture: la version la plus récente gagne, côté base --- */
-async function srvEcrire(rows, suppression, pres){
-  var charge = [];
-  rows.forEach(function(r){
-    charge.push({ id:r.id, donnees:r, maj:r.maj||Date.now(), par:r.par||'',
-                  date_pub:r.date||'', supprime:false });
-  });
-  Object.keys(suppression||{}).forEach(function(id){
-    var v = suppression[id];
-    charge.push({ id:id, donnees:{}, maj:tsSuppr(v)||Date.now(),
-                  par:(v&&v.par)||'', date_pub:(v&&v.d)||'', supprime:true });
-  });
-  if (charge.length){
-    await sbFetch('/calendrier', {
-      method:'POST',
-      headers: entetes({ 'Prefer':'resolution=merge-duplicates' }),
-      body: JSON.stringify(charge)
-    });
-  }
-  if (pres){
-    var lot = Object.keys(pres).map(function(nom){ return { nom:nom, vu:pres[nom] }; });
-    if (lot.length){
-      await sbFetch('/presence', {
-        method:'POST',
-        headers: entetes({ 'Prefer':'resolution=merge-duplicates' }),
-        body: JSON.stringify(lot)
-      });
-    }
-  }
-  return srvIndex();
-}
+var aPousser = {};            /* ids modifiés depuis le dernier enregistrement */
 
 function litLocal(k){ try{ return window.localStorage.getItem(k); }catch(e){ return null; } }
 function ecritLocal(k,v){ try{ window.localStorage.setItem(k,v); }catch(e){} }
@@ -873,116 +739,28 @@ function toutVu(){
   render();
 }
 
-/* --- appel de la fonction Netlify --- */
 /* --- indicateur d'état --- */
 function flagSaved(cls,txt){
   var el = document.getElementById('saved');
   el.className = 'saved' + (cls ? ' '+cls : '');
   el.querySelector('span').textContent = txt;
 }
-function majBanniere(){
-  var b = document.getElementById('banniere');
-  if (b) b.hidden = (enLigne !== false);
-}
 function etatSync(){
-  majBanniere();
-  if (enLigne === false){ flagSaved('err','Mode local, non partagé'); return; }
-  var autres = [];
-  var now = Date.now();
-  Object.keys(presence||{}).forEach(function(nom){
-    if (nom !== moi && now - presence[nom] < 300000) autres.push(nom);
-  });
-  flagSaved('', autres.length ? 'À jour · '+autres.join(', ')+' en ligne' : 'À jour');
+  var n = Object.keys(aPousser).length;
+  flagSaved('', n ? 'Enregistré · ' + n + ' ligne' + (n>1?'s':'') + ' modifiée' + (n>1?'s':'') : 'Enregistré');
 }
-
-/* --- envoi des modifications --- */
 function scheduleSave(){
-  flagSaved('busy','Envoi');
+  flagSaved('busy','Enregistrement');
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(pousser, 1800);
+  saveTimer = setTimeout(enregistrer, 600);
 }
-async function pousser(){
-  ecritLocal(LOCAL, JSON.stringify(state));
-  var ids = Object.keys(aPousser);
-  if (!ids.length && !Object.keys(state.suppr||{}).length){ etatSync(); return; }
-  var envoi = ids.map(rowById).filter(Boolean);
-  var pres = {}; pres[moi] = Date.now();
+function enregistrer(){
   try{
-    var idx = await srvEcrire(envoi, state.suppr||{}, pres);
-    ids.forEach(function(id){ delete aPousser[id]; });
-    versionVue = idx.version || 0;
-    presence = idx.presence || {};
-    dernierePresence = Date.now();
-    enLigne = true;
+    ecritLocal(LOCAL, JSON.stringify(state));
     etatSync();
   }catch(e){
-    enLigne = false;
-    etatSync();
+    flagSaved('err','Espace insuffisant, faites Sauvegarde');
   }
-}
-
-/* --- récupération des modifications des autres --- */
-async function sonder(){
-  if (document.hidden) return;
-  try{
-    if (Date.now() - dernierePresence > 120000){
-      var pr = {}; pr[moi] = Date.now();
-      dernierePresence = Date.now();
-      await srvEcrire([], {}, pr);
-    }
-    var idx = await srvIndex();
-    enLigne = true;
-    presence = idx.presence || presence;
-    if ((idx.version||0) === versionVue){ etatSync(); return; }
-
-    var aLire = [];
-    Object.keys(idx.ids||{}).forEach(function(id){
-      if (aPousser[id]) return;                       /* mes modifications en attente gagnent */
-      var loc = rowById(id);
-      if (!loc || (idx.ids[id]||0) > (loc.maj||0)) aLire.push(id);
-    });
-    var retires = Object.keys(idx.suppr||{}).filter(function(id){ return rowById(id); });
-    Object.keys(idx.suppr||{}).forEach(function(id){ if (!state.suppr[id]) state.suppr[id] = idx.suppr[id]; });
-
-    if (aLire.length){
-      var res = await srvLignes(aLire);
-      (res.rows||[]).forEach(function(nv){
-        var norm = normalize(nv);
-        var i = -1;
-        for (var k=0;k<state.rows.length;k++) if (state.rows[k].id === norm.id) i = k;
-        if (i === -1) state.rows.push(norm); else state.rows[i] = norm;
-      });
-    }
-    if (retires.length){
-      state.rows = state.rows.filter(function(r){ return retires.indexOf(r.id) === -1; });
-      retires.forEach(function(id){ state.suppr[id] = idx.suppr[id]; });
-    }
-    versionVue = idx.version || 0;
-    if (aLire.length || retires.length){
-      var focus = document.activeElement;
-      var focusId = focus && focus.classList && focus.classList.contains('txt') ? focus.getAttribute('data-id') : null;
-      var pos = focusId ? focus.selectionStart : 0;
-      render();
-      if (focusId){
-        var ta = document.querySelector('textarea.txt[data-id="'+focusId+'"]');
-        if (ta){ ta.focus(); try{ ta.setSelectionRange(pos,pos); }catch(e){} }
-      }
-      ecritLocal(LOCAL, JSON.stringify(state));
-      var noms = {};
-      (aLire||[]).forEach(function(id){ var rr = rowById(id); if (rr && rr.par && rr.par !== moi) noms[rr.par] = 1; });
-      var qui = Object.keys(noms);
-      toast(qui.length ? qui.join(', ')+': '+aLire.length+' modification'+(aLire.length>1?'s':'')
-                       : aLire.length+' mise'+(aLire.length>1?'s':'')+' à jour reçue'+(aLire.length>1?'s':''));
-    }
-    etatSync();
-  }catch(e){
-    enLigne = false; etatSync();
-  }
-}
-function lancerSonde(){
-  clearInterval(sondeTimer);
-  sondeTimer = setInterval(sonder, 20000);
-  document.addEventListener('visibilitychange', function(){ if (!document.hidden) sonder(); });
 }
 
 /* --- ouverture de session --- */
@@ -1642,33 +1420,10 @@ document.getElementById('jclose').addEventListener('click', function(){
   document.getElementById('journal').hidden = true;
 });
 document.getElementById('jvu').addEventListener('click', toutVu);
-document.getElementById('banretry').addEventListener('click', async function(){
-  flagSaved('busy','Reconnexion');
-  try{
-    await srvIndex();
-    enLigne = true;
-    await pousser();
-    await sonder();
-    toast('Partage rétabli, vos changements sont publiés');
-  }catch(e){
-    enLigne = false; etatSync();
-    toast('Base toujours injoignable');
-  }
+document.getElementById('jliste').addEventListener('click', function(e){
+  var b = e.target.closest('[data-goto]');
+  if (b) allerA(b.getAttribute('data-goto'));
 });
-document.getElementById('bandiag').addEventListener('click', function(){
-  alert(
-    'DIAGNOSTIC DU PARTAGE\n\n'+
-    'Adresse de la base: '+SB_URL+'\n'+
-    'Clé renseignée: '+(configOk() ? 'oui' : 'NON, le fichier n\'est pas configuré')+'\n\n'+
-    'Dernier échange:\n'+diag+'\n\n'+
-    'Que faire selon le message:\n'+
-    'Non configuré: ouvrez index.html, remplacez SB_URL et SB_KEY en haut du script.\n'+
-    '401 ou 403: la politique RLS de la table bloque l\'accès, rejouez le script SQL.\n'+
-    '404: les tables calendrier et presence n\'existent pas, rejouez le script SQL.\n'+
-    'Aucune réponse réseau: adresse du projet erronée, ou accès bloqué par le réseau de bureau.'
-  );
-});
-
 /* --- sauvegarde et restauration --- */
 function download(name, content, mime){
   var b = new Blob([content], {type:mime});
@@ -1693,7 +1448,7 @@ document.getElementById('impfile').addEventListener('change', function(e){
       if (!confirm('Remplacer le contenu actuel par celui du fichier ?')) return;
       state.rows = d.rows.map(normalize);
       if (d.theme){ state.theme = d.theme; document.documentElement.setAttribute('data-theme', state.theme); }
-      render(); marquerTout('fichier restauré'); pousser(); toast('Calendrier restauré et publié');
+      render(); marquerTout('fichier restauré'); enregistrer(); toast('Calendrier restauré');
     }catch(err){ toast('Fichier illisible'); }
   };
   fr.readAsText(f);
@@ -1738,59 +1493,23 @@ function normalize(r){
     quoi: typeof r.quoi === 'string' ? r.quoi.slice(0,40) : ''
   };
 }
-(async function init(){
-  await ouvrirSession();
-
-  /* copie locale d'abord, pour un affichage immédiat même hors ligne */
-  var loaded = false;
-  try{
-    var d = JSON.parse(litLocal(LOCAL)||'null');
-    if (d && Array.isArray(d.rows) && d.rows.length){
-      state.rows = d.rows.map(normalize);
-      state.theme = d.theme === 'light' ? 'light' : 'dark';
-      state.suppr = (d.suppr && typeof d.suppr === 'object') ? d.suppr : {};
-      loaded = true;
-    }
-  }catch(e){}
-  if (!loaded) seed();
-  document.documentElement.setAttribute('data-theme', state.theme);
-  render();
-  flagSaved('busy','Connexion');
-
-  /* puis le calendrier partagé */
-  try{
-    var idx = await srvIndex();
-    enLigne = true;
-    presence = idx.presence || {};
-    var ids = Object.keys(idx.ids||{});
-    if (!ids.length){
-      marquerTout();
-      await pousser();
-    } else {
-      var res = await srvLignes(ids);
-      var recu = {};
-      (res.rows||[]).forEach(function(nv){ var n2 = normalize(nv); recu[n2.id] = n2; });
-      state.suppr = idx.suppr || {};
-      var fusion = [];
-      Object.keys(recu).forEach(function(id){ fusion.push(recu[id]); });
-      if (loaded){
-        /* mes lignes locales, absentes du serveur, sont du travail à publier */
-        state.rows.forEach(function(loc){
-          if (!recu[loc.id] && !state.suppr[loc.id]){ fusion.push(loc); marquer(loc, 'ligne locale publiée'); }
-        });
+(function init(){
+  ouvrirSession().then(function(){
+    var loaded = false;
+    try{
+      var d = JSON.parse(litLocal(LOCAL)||'null');
+      if (d && Array.isArray(d.rows) && d.rows.length){
+        state.rows = d.rows.map(normalize);
+        state.theme = d.theme === 'light' ? 'light' : 'dark';
+        state.suppr = (d.suppr && typeof d.suppr === 'object') ? d.suppr : {};
+        loaded = true;
       }
-      /* si rien n'était enregistré localement, le calendrier généré au
-         démarrage est jeté au profit de celui de l'équipe */
-      state.rows = fusion;
-      versionVue = idx.version || 0;
-      render();
-      ecritLocal(LOCAL, JSON.stringify(state));
-    }
+    }catch(e){}
+    if (!loaded) seed();
+    document.documentElement.setAttribute('data-theme', state.theme);
+    render();
     etatSync();
-  }catch(e){
-    enLigne = false; etatSync();
-  }
-  lancerSonde();
+  });
 })();
 })();
 
